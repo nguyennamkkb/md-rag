@@ -1,0 +1,27 @@
+# Example config for a workspace
+workspace:
+  name: example
+  display_name: Example Project Docs
+
+watch:
+  paths:
+    - ./docs
+  patterns:
+    - "*.md"
+  ignore:
+    - node_modules
+    - .git
+
+mode: hybrid
+
+chunking:
+  max_tokens: 800
+  min_tokens: 50
+  overlap_tokens: 80
+  split_on:
+    - "##"
+    - "###"
+  preserve:
+    code_blocks: true
+    tables: true
+    callouts: true
