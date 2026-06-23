@@ -79,6 +79,8 @@ class Embedder:
         return embedding.tolist()
 
     def embed_chunks(self, chunks: list[Chunk], progress_cb: Optional[Callable] = None) -> list[list[float]]:
+        if not chunks:
+            return []
         texts = [c.content for c in chunks]
         embeddings = self.embed_documents(texts)
         if progress_cb:

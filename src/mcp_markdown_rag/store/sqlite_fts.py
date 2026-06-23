@@ -26,7 +26,7 @@ class SQLiteFTSStore(BaseStore):
                     heading_chain,
                     file_path UNINDEXED,
                     tags,
-                    tokenize='porter unicode61 remove_diacritics 2'
+                    tokenize='unicode61 remove_diacritics 2'
                 )
             """)
             conn.execute("""
@@ -197,7 +197,7 @@ class SQLiteFTSStore(BaseStore):
         words = [w for w in safe.split() if w]
         if not words:
             return ""
-        return " AND ".join(f'"{w}"*' for w in words)
+        return " AND ".join(f'"{w}"' for w in words)
 
     def clear(self) -> None:
         self._execute("DELETE FROM chunks_fts")

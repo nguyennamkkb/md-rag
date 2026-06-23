@@ -36,6 +36,7 @@ def _build_indexer(ws_name: str) -> Indexer:
         fts_store=fts_store,
         graph_store=graph_store,
         embedder=embedder,
+        index_dir=index_dir,
     )
 
 

@@ -39,7 +39,7 @@ class ChromaVectorStore(BaseStore):
                 "heading_level": c.heading_level,
                 "workspace": c.workspace,
                 "content_type": c.content_type.value,
-                "tags": f"||{','.join(c.frontmatter.tags)}||",
+                "tags": ",".join(c.frontmatter.tags),
                 "chunk_index": c.chunk_index,
                 "total_chunks": c.total_chunks,
                 "content_hash": c.content_hash,
@@ -99,19 +99,21 @@ class ChromaVectorStore(BaseStore):
         return search_results
 
     def _build_where(self, filter: dict) -> Optional[dict]:
+        """Build ChromaDB-compatible where clause.
+
+        ChromaDB 1.5.x supports implicit equals: {'field': 'value'}
+        and $and/$or for combining conditions.
+        """
         conditions = []
-        if "file_path" in filter and filter["file_path"]:
-            conditions.append({"file_path": filter["file_path"]})
+        for key in ("file_path", "workspace", "content_type"):
+            if key in filter and filter[key]:
+                conditions.append({key: filter[key]})
         if "tags" in filter and filter["tags"]:
-            tag_conds = [{"tags": {"$contains": f"||{tag}||"}} for tag in filter["tags"]]
-            if len(tag_conds) == 1:
-                conditions.append(tag_conds[0])
+            if len(filter["tags"]) == 1:
+                conditions.append({"tags": filter["tags"][0]})
             else:
+                tag_conds = [{"tags": t} for t in filter["tags"]]
                 conditions.append({"$or": tag_conds})
-        if "workspace" in filter and filter["workspace"]:
-            conditions.append({"workspace": filter["workspace"]})
-        if "content_type" in filter and filter["content_type"]:
-            conditions.append({"content_type": filter["content_type"]})
 
         if not conditions:
             return None

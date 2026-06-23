@@ -49,14 +49,20 @@ class ContentHasher:
         canonical = f"{file_path}|{' > '.join(heading_chain)}|{content}"
         return f"sha256:{hashlib.sha256(canonical.encode()).hexdigest()[:16]}"
 
-    def diff_chunks(self, chunks: list[Chunk]) -> tuple[list[Chunk], list[str]]:
+    def diff_chunks(self, chunks: list[Chunk], scope_file: Optional[str] = None) -> tuple[list[Chunk], list[str]]:
         if not self.db_path:
             return chunks, []
 
         try:
             conn = self._connect()
             try:
-                rows = conn.execute("SELECT chunk_id, content_hash FROM hash_registry").fetchall()
+                if scope_file:
+                    rows = conn.execute(
+                        "SELECT chunk_id, content_hash FROM hash_registry WHERE file_path = ?",
+                        (scope_file,),
+                    ).fetchall()
+                else:
+                    rows = conn.execute("SELECT chunk_id, content_hash FROM hash_registry").fetchall()
                 old_hashes = {r["chunk_id"]: r["content_hash"] for r in rows}
             finally:
                 conn.close()

@@ -22,6 +22,7 @@ class Indexer:
         graph_store: GraphStore,
         embedder: Embedder,
         chunker: Optional[MarkdownChunker] = None,
+        index_dir: Optional[Path] = None,
     ):
         self.workspace_name = workspace_name
         self.workspace_path = workspace_path
@@ -32,7 +33,8 @@ class Indexer:
         self.parser = MarkdownParser()
         self.chunker = chunker or MarkdownChunker(max_tokens=800, min_tokens=2, overlap_tokens=80)
         self.link_extractor = LinkExtractor()
-        self.hasher = ContentHasher(workspace_path / "index" / "hashes.db")
+        hash_db_path = (index_dir or workspace_path) / "hashes.db"
+        self.hasher = ContentHasher(hash_db_path)
 
     def index_file(self, file_path: Path) -> IndexStatus:
         try:
@@ -44,7 +46,7 @@ class Indexer:
             for chunk in chunks:
                 chunk.workspace = self.workspace_name
 
-            new_chunks, removed_ids = self.hasher.diff_chunks(chunks)
+            new_chunks, removed_ids = self.hasher.diff_chunks(chunks, scope_file=str(file_path))
 
             links = self.link_extractor.extract(content, str(file_path), self.workspace_path)
             for chunk in chunks:
