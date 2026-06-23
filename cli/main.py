@@ -13,6 +13,7 @@ def cli():
 
 def register_commands():
     from cli.workspace import workspace_group
+
     cli.add_command(workspace_group)
 
 

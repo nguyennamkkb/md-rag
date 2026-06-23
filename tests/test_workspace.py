@@ -1,7 +1,9 @@
 import tempfile
 from pathlib import Path
-from mcp_markdown_rag.workspace.manager import WorkspaceManager
+
 import pytest
+
+from mcp_markdown_rag.workspace.manager import WorkspaceManager
 
 
 class TestWorkspaceManager:

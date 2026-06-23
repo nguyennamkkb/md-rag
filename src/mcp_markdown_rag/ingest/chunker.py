@@ -1,11 +1,12 @@
 import hashlib
 import re
-import tiktoken
-from pathlib import Path
 from datetime import datetime
-from typing import Optional
-from mcp_markdown_rag.models import Chunk, Document, Frontmatter, ContentType
+from pathlib import Path
+from typing import Any, Optional
 
+import tiktoken
+
+from mcp_markdown_rag.models import Chunk, ContentType, Document
 
 _TOKENIZER = None
 
@@ -38,7 +39,7 @@ def detect_content_type(text: str, language: Optional[str] = None) -> ContentTyp
     stripped = text.strip()
     if stripped.startswith("|") and "|" in stripped[1:]:
         lines = stripped.split("\n")
-        pipe_counts = [l.count("|") for l in lines if l.strip()]
+        pipe_counts = [line.count("|") for line in lines if line.strip()]
         if pipe_counts and min(pipe_counts) >= 2:
             return ContentType.TABLE
     if stripped.startswith("> "):
@@ -109,14 +110,14 @@ class MarkdownChunker:
                     current_content.append(f"{heading_mark} {heading_text}")
 
                 section_lines = self._strip_blank_edges(section_lines)
-                if not any(l.strip() for l in section_lines):
+                if not any(line.strip() for line in section_lines):
                     continue
                 current_content.extend(section_lines)
                 continue
 
             else:
                 section_lines = self._strip_blank_edges(section_lines)
-                if not any(l.strip() for l in section_lines):
+                if not any(line.strip() for line in section_lines):
                     continue
                 if current_content and self._would_exceed_max(current_content, section_lines):
                     chunk = self._build_chunk(
@@ -158,20 +159,21 @@ class MarkdownChunker:
             heading_match = re.match(r"^(#{1,6})\s+(.+)$", line)
             if heading_match:
                 if current_lines:
-                    sections.append({"heading_mark": None, "heading_text": None, "lines": current_lines})
+                    blank_section: dict[str, Any] = {"heading_mark": None, "heading_text": None, "lines": current_lines}
+                    sections.append(blank_section)
                     current_lines = []
-                sections.append(
-                    {
-                        "heading_mark": heading_match.group(1),
-                        "heading_text": heading_match.group(2).strip(),
-                        "lines": [],
-                    }
-                )
+                section: dict[str, Any] = {
+                    "heading_mark": heading_match.group(1),
+                    "heading_text": heading_match.group(2).strip(),
+                    "lines": [],
+                }
+                sections.append(section)
             else:
                 current_lines.append(line)
 
         if current_lines:
-            sections.append({"heading_mark": None, "heading_text": None, "lines": current_lines})
+            final_section: dict[str, Any] = {"heading_mark": None, "heading_text": None, "lines": current_lines}
+            sections.append(final_section)
 
         return sections
 

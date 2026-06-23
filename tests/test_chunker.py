@@ -1,7 +1,6 @@
-from pathlib import Path
-from mcp_markdown_rag.models import Document, ContentType
 from mcp_markdown_rag.ingest.chunker import MarkdownChunker, compute_hash, count_tokens, detect_content_type
 from mcp_markdown_rag.ingest.parser import MarkdownParser
+from mcp_markdown_rag.models import ContentType
 from tests.conftest import read_fixture
 
 

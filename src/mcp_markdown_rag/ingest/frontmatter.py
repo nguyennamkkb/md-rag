@@ -1,8 +1,8 @@
 import re
-import yaml
-from typing import Optional
-from mcp_markdown_rag.models import Frontmatter
 
+import yaml
+
+from mcp_markdown_rag.models import Frontmatter
 
 FRONTMATTER_PATTERN = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
 
@@ -13,7 +13,7 @@ def parse_frontmatter(content: str) -> tuple[Frontmatter, str]:
         return Frontmatter(), content
 
     yaml_block = match.group(1)
-    body = content[match.end():]
+    body = content[match.end() :]
 
     try:
         metadata = yaml.safe_load(yaml_block) or {}

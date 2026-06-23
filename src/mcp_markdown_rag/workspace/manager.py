@@ -1,11 +1,11 @@
-import os
 import shutil
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
+
 from mcp_markdown_rag.models import WorkspaceInfo
-from mcp_markdown_rag.workspace.registry import WorkspaceRegistry
 from mcp_markdown_rag.workspace.lock import FileLock
+from mcp_markdown_rag.workspace.registry import WorkspaceRegistry
 
 
 class WorkspaceManager:

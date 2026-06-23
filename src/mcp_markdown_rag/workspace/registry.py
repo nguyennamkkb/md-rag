@@ -1,6 +1,6 @@
-import os
 from pathlib import Path
 from typing import Optional
+
 from mcp_markdown_rag.models import WorkspaceInfo
 
 
@@ -34,6 +34,7 @@ class WorkspaceRegistry:
         watch_paths = [name]
         if config_path.exists():
             import yaml
+
             with open(config_path) as f:
                 data = yaml.safe_load(f) or {}
             ws_cfg = data.get("workspace", {})

@@ -1,14 +1,13 @@
 import re
 from pathlib import Path
-from typing import Optional
+
 from markdown_it import MarkdownIt
-from mdit_py_plugins.front_matter import front_matter_plugin
 from mdit_py_plugins.container import container_plugin
 from mdit_py_plugins.footnote import footnote_plugin
+from mdit_py_plugins.front_matter import front_matter_plugin
 
-from mcp_markdown_rag.models import Document, Frontmatter
 from mcp_markdown_rag.ingest.frontmatter import parse_frontmatter
-
+from mcp_markdown_rag.models import Document, ExtractedLink, LinkType
 
 WIKILINK_PATTERN = re.compile(r"\[\[([^\]]+)\]\]")
 
@@ -58,7 +57,6 @@ class MarkdownParser:
         )
 
     def parse(self, content: str, file_path: str) -> Document:
-        wikilinks = _get_wikilinks_from_raw(content)
         processed = _preprocess_wikilinks(content)
         fm, body = parse_frontmatter(content)
 
@@ -73,18 +71,18 @@ class MarkdownParser:
             sections=tokens,
         )
 
-        link_data = []
-        for wl in wikilinks:
-            link_data.append(
-                {
-                    "source_file": file_path,
-                    "target_file": wl["target"],
-                    "anchor": wl["anchor"],
-                    "display_text": wl["display"],
-                    "link_type": "wikilink",
-                }
+        raw_links = _get_wikilinks_from_raw(content)
+        document.links = [
+            ExtractedLink(
+                source_file=file_path,
+                target_file=wl["target"],
+                anchor=wl["anchor"],
+                display_text=wl["display"],
+                link_type=LinkType("wikilink"),
             )
-        document.links = link_data
+            for wl in raw_links
+        ]
+
         return document
 
 

@@ -1,14 +1,12 @@
-from datetime import datetime
 from mcp_markdown_rag.models import (
     Chunk,
-    Document,
-    Frontmatter,
-    WorkspaceInfo,
-    ExtractedLink,
-    LinkType,
     ContentType,
+    Document,
+    ExtractedLink,
+    Frontmatter,
+    LinkType,
+    WorkspaceInfo,
 )
-import pytest
 
 
 class TestModels:

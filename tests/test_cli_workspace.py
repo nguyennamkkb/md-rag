@@ -1,7 +1,8 @@
-from click.testing import CliRunner
-from cli.main import cli
 import tempfile
 from pathlib import Path
+
+from cli.main import cli
+from click.testing import CliRunner
 
 
 class TestCliWorkspace:

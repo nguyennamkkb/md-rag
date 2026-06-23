@@ -1,6 +1,7 @@
-from pathlib import Path
 import tempfile
-from mcp_markdown_rag.ingest.links import LinkExtractor, extract_links_from_markdown
+from pathlib import Path
+
+from mcp_markdown_rag.ingest.links import extract_links_from_markdown
 from mcp_markdown_rag.models import LinkType
 
 

@@ -1,36 +1,41 @@
 import fcntl
 import os
-import tempfile
+from typing import Optional
 
 
 class FileLock:
     def __init__(self, lock_path: str):
         self.lock_path = lock_path
-        self._fd = None
+        self._fd: Optional[int] = None
 
     def acquire(self, timeout: float = 5.0) -> bool:
         lock_dir = os.path.dirname(self.lock_path)
         os.makedirs(lock_dir, exist_ok=True)
-        self._fd = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o644)
         try:
-            fcntl.flock(self._fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fd = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+        except OSError:
+            return False
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self._fd = fd
             return True
-        except (IOError, OSError):
+        except OSError:
             try:
-                fcntl.flock(self._fd, fcntl.LOCK_EX)
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                self._fd = fd
                 return True
-            except (IOError, OSError):
-                os.close(self._fd)
-                self._fd = None
+            except OSError:
+                os.close(fd)
                 return False
 
     def release(self) -> None:
-        if self._fd is not None:
+        fd = self._fd
+        if fd is not None:
             try:
-                fcntl.flock(self._fd, fcntl.LOCK_UN)
-            except (IOError, OSError):
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
                 pass
-            os.close(self._fd)
+            os.close(fd)
             self._fd = None
 
     def __enter__(self):

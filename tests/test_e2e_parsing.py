@@ -1,8 +1,7 @@
-from pathlib import Path
-from mcp_markdown_rag.ingest.parser import MarkdownParser
 from mcp_markdown_rag.ingest.chunker import MarkdownChunker
 from mcp_markdown_rag.ingest.links import LinkExtractor
-from tests.conftest import FIXTURES_DIR, MOOD_TRACKER_DIR
+from mcp_markdown_rag.ingest.parser import MarkdownParser
+from tests.conftest import MOOD_TRACKER_DIR
 
 
 class TestE2EParsing:
@@ -16,7 +15,6 @@ class TestE2EParsing:
         content = prd_path.read_text(encoding="utf-8")
         doc = self.parser.parse(content, str(prd_path))
         chunks = self.chunker.chunk(doc)
-        links = self.link_extractor.extract(content, str(prd_path), workspace_root=MOOD_TRACKER_DIR)
 
         assert len(chunks) > 0
         assert all(c.heading_chain for c in chunks), "All chunks must have heading_chain"
@@ -43,7 +41,6 @@ class TestE2EParsing:
             content = md_file.read_text(encoding="utf-8")
             doc = self.parser.parse(content, str(md_file))
             chunks = self.chunker.chunk(doc)
-            links = self.link_extractor.extract(content, str(md_file), workspace_root=MOOD_TRACKER_DIR)
             total_chunks += len(chunks)
 
         assert total_chunks > 0, f"Should produce chunks from {len(md_files)} files"

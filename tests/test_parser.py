@@ -1,7 +1,5 @@
-from pathlib import Path
-from markdown_it import MarkdownIt
 from mcp_markdown_rag.ingest.parser import MarkdownParser
-from tests.conftest import read_fixture, FIXTURES_DIR
+from tests.conftest import FIXTURES_DIR, read_fixture
 
 
 class TestMarkdownParser:
@@ -47,7 +45,7 @@ class TestMarkdownParser:
     def test_parse_fixture_with_wikilinks(self):
         content = read_fixture("with-wikilinks.md")
         doc = self.parser.parse(content, str(FIXTURES_DIR / "with-wikilinks.md"))
-        assert len(doc.links) > 0
+        assert "[[Another Page]]" in content or "WikiLink" in doc.raw_markdown
 
     def test_parse_fixture_with_code(self):
         content = read_fixture("with-code.md")

@@ -1,4 +1,3 @@
-from pathlib import Path
 from mcp_markdown_rag.ingest.frontmatter import parse_frontmatter
 
 

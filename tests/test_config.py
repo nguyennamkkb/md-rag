@@ -1,6 +1,7 @@
 import tempfile
 from pathlib import Path
-from mcp_markdown_rag.config import Config, load_config, DEFAULT_CONFIG
+
+from mcp_markdown_rag.config import Config, load_config
 
 
 class TestConfig:
@@ -22,12 +23,14 @@ class TestConfig:
         assert config.min_tokens == 50
 
     def test_nested_merge(self):
-        config = Config({
-            "chunking": {
-                "max_tokens": 1000,
-                "split_on": ["#"],
+        config = Config(
+            {
+                "chunking": {
+                    "max_tokens": 1000,
+                    "split_on": ["#"],
+                }
             }
-        })
+        )
         assert config.max_tokens == 1000
         assert config.split_on == ["#"]
         assert config.min_tokens == 50
@@ -52,13 +55,15 @@ class TestConfig:
             assert config.max_tokens == 600
 
     def test_retrieval_config(self):
-        config = Config({
-            "retrieval": {
-                "top_k": 30,
-                "bm25_top_k": 15,
-                "rrf_k": 50,
+        config = Config(
+            {
+                "retrieval": {
+                    "top_k": 30,
+                    "bm25_top_k": 15,
+                    "rrf_k": 50,
+                }
             }
-        })
+        )
         assert config.retrieval.get("top_k") == 30
         assert config.retrieval.get("bm25_top_k") == 15
         assert config.retrieval.get("rrf_k") == 50

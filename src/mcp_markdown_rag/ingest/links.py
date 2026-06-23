@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 from typing import Optional
+
 from mcp_markdown_rag.models import ExtractedLink, LinkType
 
 
@@ -25,9 +26,7 @@ class LinkExtractor:
 
         for match in self.RELATIVE_PATTERN.finditer(content):
             display, target = match.group(1), match.group(2)
-            link = self._resolve_relative(
-                target, display, source_file, source_dir, root, match.start(), content
-            )
+            link = self._resolve_relative(target, display, source_file, source_dir, root, match.start(), content)
             if link:
                 links.append(link)
 

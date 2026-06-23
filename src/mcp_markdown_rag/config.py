@@ -1,8 +1,8 @@
 import os
 from pathlib import Path
 from typing import Optional
-import yaml
 
+import yaml
 
 CONFIG_ENV_VAR = "MCP_MD_RAG_CONFIG"
 GLOBAL_CONFIG_PATH = Path.home() / ".mcp-markdown-rag" / "config.yaml"
@@ -86,7 +86,7 @@ class Config:
 
 
 def load_config(paths: Optional[list[str]] = None) -> Config:
-    config_data = {}
+    config_data: dict = {}
 
     env_config = os.environ.get(CONFIG_ENV_VAR)
     if env_config:
