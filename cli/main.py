@@ -13,10 +13,12 @@ def cli():
 
 def register_commands():
     from cli.index import index_group
+    from cli.serve import serve_group
     from cli.workspace import workspace_group
 
     cli.add_command(workspace_group)
     cli.add_command(index_group)
+    cli.add_command(serve_group)
 
 
 register_commands()

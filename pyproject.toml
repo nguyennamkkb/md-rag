@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Professional RAG for Markdown docs via MCP (Model Context Protocol)"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
     { name = "NamNL" },
 ]
@@ -20,6 +20,7 @@ classifiers = [
 ]
 
 dependencies = [
+    "mcp>=1.0.0",
     "markdown-it-py>=3.0.0",
     "mdit-py-plugins>=0.4.0",
 
