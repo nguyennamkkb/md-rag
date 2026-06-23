@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "md-rag": {
+      "type": "local",
+      "command": ["uvx", "--from", "git+https://github.com/nguyennamkkb/md-rag.git", "mcp-markdown-rag", "serve"],
+      "enabled": true
+    }
+  }
+}
