@@ -33,6 +33,7 @@ class ExtractedLink(BaseModel):
     source_file: str
     source_chunk_id: Optional[str] = None
     target_file: str
+    target_chunk_id: Optional[str] = None
     link_type: LinkType
     anchor: Optional[str] = None
     display_text: str = ""
