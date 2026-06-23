@@ -1,3 +1,4 @@
+import sys
 import threading
 import time
 from pathlib import Path
@@ -18,6 +19,8 @@ class Debouncer:
             self._pending[file_path] = (action, time.time())
 
     def start(self) -> None:
+        if self._thread is not None:
+            return
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
@@ -25,6 +28,7 @@ class Debouncer:
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=5)
+            self._thread = None
 
     def _run(self) -> None:
         while not self._stop.is_set():
@@ -43,6 +47,4 @@ class Debouncer:
             try:
                 self.callback(file_path, action)
             except Exception as e:
-                import sys
-
                 print(f"Error processing {file_path}: {e}", file=sys.stderr)

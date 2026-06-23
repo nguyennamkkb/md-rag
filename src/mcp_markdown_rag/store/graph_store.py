@@ -32,7 +32,7 @@ class GraphStore:
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_links_source ON links(source_file, workspace)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_links_target ON links(target_file, workspace)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_links_source_chunk ON links(source_chunk_id)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_links_source_chunk ON links(source_chunk_id, workspace)")
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS link_stats (
                     source_file TEXT,
@@ -107,7 +107,7 @@ class GraphStore:
         rows = self._run_query(
             "SELECT DISTINCT source_file, target_file, link_type, anchor, display_text, context "
             "FROM links WHERE source_file = ? AND workspace = ? "
-            "GROUP BY target_file ORDER BY target_file",
+            "ORDER BY target_file",
             (file, workspace),
         )
         return [self._row_to_link(row, file) for row in rows]
@@ -116,7 +116,7 @@ class GraphStore:
         rows = self._run_query(
             "SELECT DISTINCT source_file, target_file, link_type, anchor, display_text, context "
             "FROM links WHERE target_file = ? AND workspace = ? "
-            "GROUP BY source_file ORDER BY source_file",
+            "ORDER BY source_file",
             (file, workspace),
         )
         return [self._row_to_link(row, file, is_incoming=True) for row in rows]
@@ -172,9 +172,18 @@ class GraphStore:
         self._run_write("DELETE FROM link_stats")
 
     def _row_to_link(self, row, source_file: str, is_incoming: bool = False) -> ExtractedLink:
+        if is_incoming:
+            return ExtractedLink(
+                source_file=row["source_file"],
+                target_file=source_file,
+                link_type=LinkType(row["link_type"]) if row["link_type"] else LinkType.RELATIVE,
+                anchor=row["anchor"],
+                display_text=row["display_text"] or "",
+                context=row["context"] or "",
+            )
         return ExtractedLink(
-            source_file=row["source_file"] if not is_incoming else source_file,
-            target_file=row["target_file"] if not is_incoming else row["source_file"],
+            source_file=source_file,
+            target_file=row["target_file"],
             link_type=LinkType(row["link_type"]) if row["link_type"] else LinkType.RELATIVE,
             anchor=row["anchor"],
             display_text=row["display_text"] or "",

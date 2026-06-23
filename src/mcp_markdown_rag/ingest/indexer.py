@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Callable, Optional
 
 from mcp_markdown_rag.ingest.chunker import MarkdownChunker
 from mcp_markdown_rag.ingest.embedder import Embedder
@@ -20,6 +21,7 @@ class Indexer:
         fts_store: SQLiteFTSStore,
         graph_store: GraphStore,
         embedder: Embedder,
+        chunker: Optional[MarkdownChunker] = None,
     ):
         self.workspace_name = workspace_name
         self.workspace_path = workspace_path
@@ -28,7 +30,7 @@ class Indexer:
         self.graph_store = graph_store
         self.embedder = embedder
         self.parser = MarkdownParser()
-        self.chunker = MarkdownChunker(max_tokens=800, min_tokens=2, overlap_tokens=80)
+        self.chunker = chunker or MarkdownChunker(max_tokens=800, min_tokens=2, overlap_tokens=80)
         self.link_extractor = LinkExtractor()
         self.hasher = ContentHasher(workspace_path / "index" / "hashes.db")
 
@@ -46,14 +48,12 @@ class Indexer:
 
             links = self.link_extractor.extract(content, str(file_path), self.workspace_path)
             for chunk in chunks:
-                chunk.links = links
+                chunk.links = list(links)
                 chunk.linked_files = list(set(link.target_file for link in links))
 
             if new_chunks:
                 embeddings = self.embedder.embed_chunks(new_chunks)
                 self.vector_store.upsert(new_chunks, embeddings)
-            else:
-                embeddings = []
 
             self.fts_store.upsert(new_chunks)
 
@@ -83,22 +83,30 @@ class Indexer:
                 error=str(e),
             )
 
-    def index_all(self, pattern: str = "*.md") -> tuple[list[IndexStatus], int, int]:
+    def index_all(
+        self, pattern: str = "*.md", progress_cb: Optional[Callable[[int, int], None]] = None
+    ) -> tuple[list[IndexStatus], int, int]:
         statuses: list[IndexStatus] = []
         total_added = 0
         total_removed = 0
         md_files = list(self.workspace_path.rglob(pattern))
+        total = len(md_files)
 
-        for md_file in sorted(md_files):
+        for idx, md_file in enumerate(sorted(md_files)):
             status = self.index_file(md_file)
             statuses.append(status)
             total_added += status.chunks_added
             total_removed += status.chunks_removed
+            if progress_cb and idx % 10 == 0:
+                progress_cb(idx + 1, total)
 
         return statuses, total_added, total_removed
 
-    def remove_file(self, file_path: str) -> None:
+    def remove_file(self, file_path: str, chunk_ids: Optional[list[str]] = None) -> None:
         self.graph_store.delete_file_links(file_path, self.workspace_name)
+        if chunk_ids:
+            self.vector_store.delete(chunk_ids)
+            self.fts_store.delete(chunk_ids)
 
     def reindex(self) -> tuple[list[IndexStatus], int, int]:
         self.vector_store.clear()

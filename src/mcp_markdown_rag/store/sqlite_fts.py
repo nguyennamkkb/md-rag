@@ -1,4 +1,5 @@
 import json
+import re
 import sqlite3
 from pathlib import Path
 from typing import Optional
@@ -127,17 +128,20 @@ class SQLiteFTSStore(BaseStore):
         query: str = "",
         query_embedding: Optional[list[float]] = None,
         top_k: int = 10,
-        filter: Optional[dict] = None,
+        metadata_filter: Optional[dict] = None,
     ) -> list[SearchResult]:
         fts_query = self._build_fts_query(query)
+        if not fts_query:
+            return []
+
         params: list = [fts_query]
         meta_params: list = []
         meta_conditions: list[str] = []
 
-        if filter:
-            if "file_path" in filter and filter["file_path"]:
+        if metadata_filter:
+            if "file_path" in metadata_filter and metadata_filter["file_path"]:
                 meta_conditions.append("file_path = ?")
-                meta_params.append(filter["file_path"])
+                meta_params.append(metadata_filter["file_path"])
 
         if meta_conditions:
             meta_sql = f"SELECT chunk_id FROM chunks_meta WHERE {' AND '.join(meta_conditions)}"
@@ -159,14 +163,20 @@ class SQLiteFTSStore(BaseStore):
         params.append(top_k)
 
         rows = self._query(fts_sql, params)
+        if not rows:
+            return []
+
+        chunk_ids = [r["chunk_id"] for r in rows]
+        meta_placeholders = ",".join("?" * len(chunk_ids))
+        meta_rows = self._query(
+            f"SELECT chunk_id, file_path, heading_chain FROM chunks_meta WHERE chunk_id IN ({meta_placeholders})",
+            chunk_ids,
+        )
+        meta_map = {r["chunk_id"]: r for r in meta_rows}
 
         result = []
         for r in rows:
-            meta = self._query(
-                "SELECT file_path, heading_chain FROM chunks_meta WHERE chunk_id = ?",
-                (r["chunk_id"],),
-                fetch_one=True,
-            )
+            meta = meta_map.get(r["chunk_id"])
             heading_chain = json.loads(meta["heading_chain"]) if meta and meta["heading_chain"] else []
             result.append(
                 SearchResult(
@@ -178,9 +188,16 @@ class SQLiteFTSStore(BaseStore):
             )
         return result
 
+    FTS5_SPECIAL = re.compile(r'["()*\-]')
+
     def _build_fts_query(self, query: str) -> str:
-        words = query.split()
-        return " ".join(f'"{w}"*' for w in words if w)
+        if not query.strip():
+            return ""
+        safe = self.FTS5_SPECIAL.sub(" ", query)
+        words = [w for w in safe.split() if w]
+        if not words:
+            return ""
+        return " AND ".join(f'"{w}"*' for w in words)
 
     def clear(self) -> None:
         self._execute("DELETE FROM chunks_fts")

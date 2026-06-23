@@ -1,9 +1,13 @@
+import datetime
 import hashlib
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Optional
 
 from mcp_markdown_rag.models import Chunk
+
+logger = logging.getLogger(__name__)
 
 
 class ContentHasher:
@@ -15,18 +19,27 @@ class ContentHasher:
             self._init_db()
 
     def _init_db(self):
-        with self._connect() as conn:
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS hash_registry (
-                    chunk_id TEXT PRIMARY KEY,
-                    content_hash TEXT NOT NULL,
-                    file_path TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                )
-            """)
-            conn.commit()
+        try:
+            conn = self._connect()
+            try:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS hash_registry (
+                        chunk_id TEXT PRIMARY KEY,
+                        content_hash TEXT NOT NULL,
+                        file_path TEXT NOT NULL,
+                        updated_at TEXT NOT NULL
+                    )
+                """)
+                conn.commit()
+            finally:
+                conn.close()
+        except sqlite3.Error as e:
+            logger.error("Failed to init hash DB: %s", e)
+            raise
 
     def _connect(self):
+        if self.db_path is None:
+            raise ValueError("db_path is not configured — ContentHasher created without persistence")
         conn = sqlite3.connect(str(self.db_path))
         conn.row_factory = sqlite3.Row
         return conn
@@ -40,10 +53,16 @@ class ContentHasher:
         if not self.db_path:
             return chunks, []
 
-        old_hashes: dict[str, str] = {}
-        with self._connect() as conn:
-            rows = conn.execute("SELECT chunk_id, content_hash FROM hash_registry").fetchall()
-            old_hashes = {r["chunk_id"]: r["content_hash"] for r in rows}
+        try:
+            conn = self._connect()
+            try:
+                rows = conn.execute("SELECT chunk_id, content_hash FROM hash_registry").fetchall()
+                old_hashes = {r["chunk_id"]: r["content_hash"] for r in rows}
+            finally:
+                conn.close()
+        except sqlite3.Error as e:
+            logger.warning("Hash DB read failed, re-indexing all: %s", e)
+            old_hashes = {}
 
         new_chunks: list[Chunk] = []
         removed_ids: list[str] = []
@@ -63,29 +82,45 @@ class ContentHasher:
     def update_hashes(self, chunks: list[Chunk]) -> None:
         if not self.db_path:
             return
-        import datetime
-
-        now = datetime.datetime.now().isoformat()
-        with self._connect() as conn:
-            for chunk in chunks:
-                conn.execute(
-                    "INSERT OR REPLACE INTO hash_registry (chunk_id, content_hash, file_path, updated_at) "
-                    "VALUES (?, ?, ?, ?)",
-                    (chunk.id, chunk.content_hash, chunk.file_path, now),
-                )
-            conn.commit()
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        try:
+            conn = self._connect()
+            try:
+                for chunk in chunks:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO hash_registry (chunk_id, content_hash, file_path, updated_at) "
+                        "VALUES (?, ?, ?, ?)",
+                        (chunk.id, chunk.content_hash, chunk.file_path, now),
+                    )
+                conn.commit()
+            finally:
+                conn.close()
+        except sqlite3.Error as e:
+            logger.error("Failed to update hash registry: %s", e)
 
     def delete_hashes(self, chunk_ids: list[str]) -> None:
         if not self.db_path or not chunk_ids:
             return
-        with self._connect() as conn:
-            placeholders = ",".join("?" * len(chunk_ids))
-            conn.execute(f"DELETE FROM hash_registry WHERE chunk_id IN ({placeholders})", chunk_ids)
-            conn.commit()
+        try:
+            conn = self._connect()
+            try:
+                placeholders = ",".join("?" * len(chunk_ids))
+                conn.execute(f"DELETE FROM hash_registry WHERE chunk_id IN ({placeholders})", chunk_ids)
+                conn.commit()
+            finally:
+                conn.close()
+        except sqlite3.Error as e:
+            logger.error("Failed to delete hashes: %s", e)
 
     def clear(self) -> None:
         if not self.db_path:
             return
-        with self._connect() as conn:
-            conn.execute("DELETE FROM hash_registry")
-            conn.commit()
+        try:
+            conn = self._connect()
+            try:
+                conn.execute("DELETE FROM hash_registry")
+                conn.commit()
+            finally:
+                conn.close()
+        except sqlite3.Error as e:
+            logger.error("Failed to clear hash registry: %s", e)

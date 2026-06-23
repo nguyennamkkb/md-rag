@@ -1,4 +1,3 @@
-import signal
 import time
 from pathlib import Path
 from typing import Optional
@@ -177,16 +176,9 @@ def watch_cmd(workspace: Optional[str] = None):
     watcher = MarkdownWatcher(watch_dir, indexer)
     watcher.start()
 
-    def handle_signal(sig, frame):
-        console.print("\n[yellow]Stopping watcher...[/]")
-        watcher.stop()
-        console.print("[green]Done[/]")
-
-    signal.signal(signal.SIGINT, handle_signal)
-    signal.signal(signal.SIGTERM, handle_signal)
-
     try:
         while watcher.is_running:
             time.sleep(0.5)
     except KeyboardInterrupt:
         watcher.stop()
+        console.print("[green]Done[/]")

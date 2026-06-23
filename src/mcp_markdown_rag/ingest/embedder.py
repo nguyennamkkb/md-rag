@@ -1,3 +1,4 @@
+import threading
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -19,6 +20,7 @@ class Embedder:
         self.cache_dir = cache_dir
         self.batch_size = batch_size
         self._model = None
+        self._model_lock = threading.Lock()
 
     def _resolve_device(self) -> str:
         if self.device != "auto":
@@ -34,7 +36,9 @@ class Embedder:
     @property
     def model(self):
         if self._model is None:
-            self._model = self._load_model()
+            with self._model_lock:
+                if self._model is None:
+                    self._model = self._load_model()
         return self._model
 
     @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10))
@@ -53,6 +57,8 @@ class Embedder:
         return ("query: " if is_query else "passage: ") + text
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
         prefixed = [self._add_prefix(t, is_query=False) for t in texts]
         embeddings = self.model.encode(
             prefixed,

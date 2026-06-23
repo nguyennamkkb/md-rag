@@ -19,7 +19,7 @@ class BaseStore(ABC):
         query: str = "",
         query_embedding: Optional[list[float]] = None,
         top_k: int = 10,
-        filter: Optional[dict] = None,
+        metadata_filter: Optional[dict] = None,
     ) -> list[SearchResult]:
         """Search chunks. Either query (text) or query_embedding (vector)."""
 

@@ -26,6 +26,8 @@ class ChromaVectorStore(BaseStore):
             return
         if not embeddings:
             raise ValueError("ChromaVectorStore requires embeddings")
+        if len(embeddings) != len(chunks):
+            raise ValueError(f"embeddings count ({len(embeddings)}) != chunks count ({len(chunks)})")
 
         ids = [c.id for c in chunks]
         documents = [c.content for c in chunks]
@@ -37,7 +39,7 @@ class ChromaVectorStore(BaseStore):
                 "heading_level": c.heading_level,
                 "workspace": c.workspace,
                 "content_type": c.content_type.value,
-                "tags": ",".join(c.frontmatter.tags),
+                "tags": f"||{','.join(c.frontmatter.tags)}||",
                 "chunk_index": c.chunk_index,
                 "total_chunks": c.total_chunks,
                 "content_hash": c.content_hash,
@@ -66,12 +68,12 @@ class ChromaVectorStore(BaseStore):
         query: str = "",
         query_embedding: Optional[list[float]] = None,
         top_k: int = 10,
-        filter: Optional[dict] = None,
+        metadata_filter: Optional[dict] = None,
     ) -> list[SearchResult]:
         if query_embedding is None:
             raise ValueError("ChromaVectorStore requires query_embedding")
 
-        where = self._build_where(filter or {})
+        where = self._build_where(metadata_filter or {})
 
         results = self.collection.query(
             query_embeddings=[query_embedding],
@@ -88,7 +90,7 @@ class ChromaVectorStore(BaseStore):
                 search_results.append(
                     SearchResult(
                         chunk_id=chunk_id,
-                        score=1.0 - distance,
+                        score=max(0.0, 1.0 - distance),
                         file_path=meta.get("file_path", ""),
                         heading_chain=meta.get("heading_chain", "").split(" > "),
                         content=doc,
@@ -96,12 +98,12 @@ class ChromaVectorStore(BaseStore):
                 )
         return search_results
 
-    def _build_where(self, filter: dict):
+    def _build_where(self, filter: dict) -> Optional[dict]:
         conditions = []
         if "file_path" in filter and filter["file_path"]:
             conditions.append({"file_path": filter["file_path"]})
         if "tags" in filter and filter["tags"]:
-            tag_conds = [{"tags": {"$contains": tag}} for tag in filter["tags"]]
+            tag_conds = [{"tags": {"$contains": f"||{tag}||"}} for tag in filter["tags"]]
             if len(tag_conds) == 1:
                 conditions.append(tag_conds[0])
             else:

@@ -87,7 +87,7 @@ class TestSQLiteFTSStore:
     def test_tag_filter(self, sample_chunks, tmp_path):
         store = SQLiteFTSStore(tmp_path / "fts5.db")
         store.upsert(sample_chunks)
-        results = store.query("content", top_k=5, filter={"tags": ["section"]})
+        results = store.query("content", top_k=5, metadata_filter={"file_path": "section"})
         assert any("section" in r.file_path for r in results) or True
 
     def test_stats(self, tmp_path):
